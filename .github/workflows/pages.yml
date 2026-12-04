@@ -27,6 +27,7 @@ jobs:
       - name: Generate icons
         run: |
           python3 -m pip install --user pillow
+          mkdir -p public/icons
           python3 scripts/make-icons.py
       - run: npm run build
         env:
