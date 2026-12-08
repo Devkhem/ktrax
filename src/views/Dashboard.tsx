@@ -19,7 +19,7 @@ type Props = {
 export function Dashboard({ onNew, onOpenJob }: Props) {
   const { db } = useStore()
   const [period, setPeriod] = useState<Period>('today')
-  const summary = summarize(db.jobs, period)
+  const summary = summarize(db.jobs, period, new Date(), db.fuels, db.settings)
   const openJobs = db.jobs
     .filter((job) => job.status !== 'delivered')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -65,12 +65,37 @@ export function Dashboard({ onNew, onOpenJob }: Props) {
           </span>
           <span className="label">กม. เส้นตรง</span>
         </div>
+        <div className="stat">
+          <span className="num" data-testid="stat-fuel-spent">
+            {formatNumber(summary.fuelSpent, Number.isInteger(summary.fuelSpent) ? 0 : 2)}
+          </span>
+          <span className="label">บาท น้ำมันที่เติม</span>
+        </div>
+        <div className="stat">
+          <span className="num" data-testid="stat-job-fuel">
+            {summary.jobFuelCount === 0 ? '—' : formatNumber(summary.jobFuel, 0)}
+          </span>
+          <span className="label">บาท ค่าน้ำมันงาน (ประมาณ)</span>
+        </div>
+        <div className="stat">
+          <span className="num" data-testid="stat-net">
+            {formatNumber(summary.net, 0)}
+          </span>
+          <span className="label">บาท กำไรหลังหักน้ำมัน</span>
+        </div>
       </div>
       <p className="hint">
         ส่งแล้ว {summary.delivered} จาก {summary.count}
         {summary.kmJobs > 0 ? ` · กม.จาก ${summary.kmJobs} งานที่มีพิกัดครบ` : ''}
         {' · '}
         ระยะทางเป็นเส้นตรง ไม่ใช่ระยะทางตามถนน
+        {' · '}
+        กำไร = ยอดที่ตกลง − ค่าน้ำมันของงาน
+        {summary.jobFuelCount === 0
+          ? ' (ยังไม่มีอัตราน้ำมัน จึงยังไม่หัก)'
+          : summary.jobFuelEstimated > 0
+            ? ` (ประมาณจาก ${summary.jobFuelEstimated} งาน ที่ใช้ระยะเส้นตรงหรืออัตราที่ตั้งไว้)`
+            : ' (ใช้ไมล์จริงและอัตราจากบิลเติม)'}
       </p>
       <h3 className="section-title">งานที่ยังไม่จบ</h3>
       {openJobs.length === 0 ? (

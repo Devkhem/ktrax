@@ -4,10 +4,11 @@ import { useStore } from '../store.tsx'
 import type { View } from '../types.ts'
 import { IconFacebook, IconLine, IconPhone } from './Icons.tsx'
 
-const TABS: { name: 'home' | 'jobs' | 'new' | 'trucks' | 'settings'; label: string }[] = [
+const TABS: { name: 'home' | 'jobs' | 'new' | 'fuel' | 'trucks' | 'settings'; label: string }[] = [
   { name: 'home', label: 'ภาพรวม' },
   { name: 'jobs', label: 'งาน' },
   { name: 'new', label: 'เริ่ม' },
+  { name: 'fuel', label: 'น้ำมัน' },
   { name: 'trucks', label: 'รถ' },
   { name: 'settings', label: 'ตั้งค่า' },
 ]
