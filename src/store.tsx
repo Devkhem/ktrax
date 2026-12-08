@@ -4,7 +4,7 @@ import { normalizePlate } from './format.ts'
 import { uid } from './id.ts'
 import { loadDb, saveDb } from './storage.ts'
 import { STORAGE_KEY } from './defaults.ts'
-import type { BackupFile, Database, Job, NewJobInput, Settings, Truck } from './types.ts'
+import type { BackupFile, Database, FuelFill, Job, NewJobInput, Settings, Truck } from './types.ts'
 
 const PERSIST_ERROR = 'บันทึกลงเครื่องไม่สำเร็จ พื้นที่เก็บข้อมูลอาจเต็ม ให้สำรอง JSON แล้วลบงานเก่า'
 
@@ -17,6 +17,8 @@ export type StoreApi = {
   addJob: (input: NewJobInput) => Job | null
   updateJob: (id: string, patch: Partial<Omit<Job, 'id' | 'createdAt'>>) => boolean
   deleteJob: (id: string) => boolean
+  addFuel: (input: Omit<FuelFill, 'id' | 'createdAt'>) => { ok: true; fill: FuelFill } | { ok: false; error: string }
+  deleteFuel: (id: string) => boolean
   importBackup: (data: BackupFile, mode: 'merge' | 'replace') => boolean
   clearJobsAndTrucks: () => boolean
 }
@@ -75,6 +77,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (db.jobs.some((job) => job.truckId === id)) {
           return { ok: false, error: 'รถคันนี้มีงานบันทึกไว้ จึงยังลบไม่ได้' }
         }
+        if (db.fuels.some((fill) => fill.truckId === id)) {
+          return { ok: false, error: 'รถคันนี้มีบิลน้ำมัน จึงยังลบไม่ได้' }
+        }
         const ok = commit({ ...db, trucks: db.trucks.filter((truck) => truck.id !== id) })
         return ok ? { ok: true } : { ok: false, error: 'ลบรถไม่สำเร็จ' }
       },
@@ -92,6 +97,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           status: 'received',
           startGeo: input.startGeo,
           endGeo: null,
+          startOdometer: input.startOdometer,
+          endOdometer: null,
+          pickupPoint: input.pickupPoint,
+          dropoffPoint: input.dropoffPoint,
+          pickupShare: input.pickupShare,
+          dropoffShare: input.dropoffShare,
           createdAt: now,
           updatedAt: now,
           deliveredAt: null,
@@ -109,8 +120,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
       },
       deleteJob: (id) => commit({ ...db, jobs: db.jobs.filter((job) => job.id !== id) }),
+      addFuel: (input) => {
+        if (!db.trucks.some((truck) => truck.id === input.truckId)) {
+          return { ok: false, error: 'เลือกรถก่อน' }
+        }
+        if (!Number.isFinite(input.baht) || input.baht < 0) return { ok: false, error: 'ใส่จำนวนเงิน' }
+        const fill: FuelFill = {
+          ...input,
+          id: uid(),
+          createdAt: new Date().toISOString(),
+        }
+        const ok = commit({ ...db, fuels: [fill, ...db.fuels] })
+        return ok ? { ok: true, fill } : { ok: false, error: 'บันทึกน้ำมันไม่สำเร็จ' }
+      },
+      deleteFuel: (id) => commit({ ...db, fuels: db.fuels.filter((fill) => fill.id !== id) }),
       importBackup: (data, mode) => commit(applyBackup(db, data, mode)),
-      clearJobsAndTrucks: () => commit({ ...db, trucks: [], jobs: [] }),
+      clearJobsAndTrucks: () => commit({ ...db, trucks: [], jobs: [], fuels: [] }),
     }
   }, [commit, db, persistError])
 

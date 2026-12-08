@@ -1,6 +1,8 @@
+import { DEFAULT_SETTINGS } from './defaults.ts'
+import { fuelCostIsEstimate, jobFuelCost } from './fuel.ts'
 import { straightLineKm } from './geo.ts'
 import { inPeriod, type Period } from './time.ts'
-import type { Job } from './types.ts'
+import type { FuelFill, Job, Settings } from './types.ts'
 
 export interface Summary {
   count: number
@@ -8,14 +10,28 @@ export interface Summary {
   revenue: number
   km: number
   kmJobs: number
+  fuelSpent: number
+  jobFuel: number
+  jobFuelCount: number
+  jobFuelEstimated: number
+  net: number
 }
 
-export function summarize(jobs: Job[], period: Period, now = new Date()): Summary {
+export function summarize(
+  jobs: Job[],
+  period: Period,
+  now = new Date(),
+  fills: FuelFill[] = [],
+  settings: Settings = DEFAULT_SETTINGS,
+): Summary {
   let count = 0
   let delivered = 0
   let revenue = 0
   let km = 0
   let kmJobs = 0
+  let jobFuel = 0
+  let jobFuelCount = 0
+  let jobFuelEstimated = 0
   for (const job of jobs) {
     if (!inPeriod(job.createdAt, period, now)) continue
     count += 1
@@ -26,6 +42,27 @@ export function summarize(jobs: Job[], period: Period, now = new Date()): Summar
       km += distance
       kmJobs += 1
     }
+    const cost = jobFuelCost(job, fills, settings)
+    if (!cost) continue
+    jobFuel += cost.baht
+    jobFuelCount += 1
+    if (fuelCostIsEstimate(cost)) jobFuelEstimated += 1
   }
-  return { count, delivered, revenue, km, kmJobs }
+  let fuelSpent = 0
+  for (const fill of fills) {
+    if (!inPeriod(fill.filledAt, period, now)) continue
+    fuelSpent += fill.baht
+  }
+  return {
+    count,
+    delivered,
+    revenue,
+    km,
+    kmJobs,
+    fuelSpent,
+    jobFuel,
+    jobFuelCount,
+    jobFuelEstimated,
+    net: revenue - jobFuel,
+  }
 }
