@@ -88,6 +88,34 @@ await shot('job_list')
 await page.getByRole('button', { name: 'ตั้งค่า', exact: true }).click()
 await shot('settings')
 
+const today = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Bangkok',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+}).format(new Date())
+await page.getByRole('button', { name: 'น้ำมัน', exact: true }).click()
+await page.getByLabel('วันที่เติม').fill(today)
+await page.getByLabel('จำนวนเงิน (บาท)').fill('500')
+await page.getByLabel('ลิตร (ไม่บังคับ)', { exact: true }).fill('15')
+await page.getByLabel('เลขไมล์ (กม.)').fill('1000')
+await tap(page.getByRole('button', { name: 'บันทึกการเติม' }))
+await page.getByLabel('จำนวนเงิน (บาท)').fill('800')
+await page.getByLabel('ลิตร (ไม่บังคับ)', { exact: true }).fill('20')
+await page.getByLabel('เลขไมล์ (กม.)').fill('1200')
+await tap(page.getByRole('button', { name: 'บันทึกการเติม' }))
+await page.getByText('10.00 กม./ลิตร').waitFor()
+await shot('fuel')
+
+await page.getByRole('button', { name: 'เริ่ม', exact: true }).click()
+await page.getByLabel('วางลิงก์หรือพิกัดจุดรับ').fill('https://www.google.com/maps?q=14.020000,100.620000')
+await page.getByText('พิกัด 14.020000, 100.620000').waitFor()
+await shot('maps_paste')
+
+await page.getByRole('button', { name: 'ภาพรวม', exact: true }).click()
+await page.getByTestId('stat-net').evaluate((element) => element.scrollIntoView({ block: 'center' }))
+await shot('dashboard_fuel')
+
 const overlap = await page.evaluate(() => {
   const bar = document.querySelector('.quick-bar')
   const rect = bar?.getBoundingClientRect()

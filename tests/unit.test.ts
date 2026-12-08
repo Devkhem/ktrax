@@ -98,6 +98,7 @@ function backup(jobs: Job[], trucks: Truck[] = []): BackupFile {
     settings: { ...DEFAULT_SETTINGS },
     trucks,
     jobs,
+    fuels: [],
   }
 }
 
@@ -178,6 +179,7 @@ test('merge keeps other trucks and replace drops them', () => {
     settings: { ...DEFAULT_SETTINGS },
     trucks: [{ id: 'keep', plate: '1', name: 'เดิม', createdAt: '2026-11-01T00:00:00.000Z' }],
     jobs: [],
+    fuels: [],
   }
   const incoming = backup([], [{ id: 'new', plate: '2', name: 'ใหม่', createdAt: '2026-11-02T00:00:00.000Z' }])
   const merged = applyBackup(current, incoming, 'merge')

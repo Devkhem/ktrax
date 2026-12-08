@@ -297,6 +297,72 @@ test('a job can be saved when GPS is denied', async ({ browser }) => {
   await context.close()
 })
 
+test('fuel fill-ups and odometer km show on the dashboard', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'รถ', exact: true }).click()
+  await page.getByLabel('ทะเบียน').fill('1กท 4455')
+  await page.getByLabel('ชื่อรถ').fill('สไลด์น้ำมัน')
+  await page.getByRole('button', { name: 'เพิ่มรถ' }).click()
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+  await page.getByRole('button', { name: 'น้ำมัน', exact: true }).click()
+  await page.getByLabel('วันที่เติม').fill(today)
+  await page.getByLabel('จำนวนเงิน (บาท)').fill('500')
+  await page.getByLabel('ลิตร (ไม่บังคับ)', { exact: true }).fill('15')
+  await page.getByLabel('เลขไมล์ (กม.)').fill('1000')
+  await clickVisible(page.getByRole('button', { name: 'บันทึกการเติม' }))
+  await page.getByLabel('จำนวนเงิน (บาท)').fill('800')
+  await page.getByLabel('ลิตร (ไม่บังคับ)', { exact: true }).fill('20')
+  await page.getByLabel('เลขไมล์ (กม.)').fill('1200')
+  await clickVisible(page.getByRole('button', { name: 'บันทึกการเติม' }))
+  await expect(page.getByText('10.00 กม./ลิตร')).toBeVisible()
+  await expect(page.getByText('4.00 บาท/กม.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'เริ่ม', exact: true }).click()
+  await page.getByLabel('จุดรับรถ').fill('ฟิวเจอร์พาร์ค')
+  await page.getByLabel('จุดส่งรถ').fill('เซียร์')
+  await page.getByLabel('ราคาที่ตกลง (บาท)').fill('1500')
+  await page.getByLabel('เลขไมล์ตอนเริ่ม (ไม่บังคับ)').fill('1000')
+  await clickVisible(page.getByRole('button', { name: 'เริ่มงาน', exact: true }))
+  await page.getByLabel('เลขไมล์ตอนจบ').fill('1100')
+  await clickVisible(page.getByRole('button', { name: 'บันทึกไมล์จบ' }))
+  await expect(page.getByTestId('road-km')).toHaveText('100.0')
+  await expect(page.getByTestId('job-fuel-cost')).toContainText('400')
+  await expect(page.getByTestId('job-fuel-cost')).toContainText('ใช้ระยะตามไมล์')
+
+  await page.getByRole('button', { name: 'ภาพรวม', exact: true }).click()
+  await expect(page.getByTestId('stat-fuel-spent')).toHaveText('1,300')
+  await expect(page.getByTestId('stat-job-fuel')).toHaveText('400')
+  await expect(page.getByTestId('stat-net')).toHaveText('1,100')
+})
+
+test('pasted Google Maps text fills coordinates and a directions link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  await page.getByRole('button', { name: 'รถ', exact: true }).click()
+  await page.getByLabel('ทะเบียน').fill('9กท 3003')
+  await page.getByLabel('ชื่อรถ').fill('สไลด์แผนที่')
+  await page.getByRole('button', { name: 'เพิ่มรถ' }).click()
+  await page.getByRole('button', { name: 'เริ่ม', exact: true }).click()
+  await page.evaluate(() => navigator.clipboard.writeText('https://www.google.com/maps?q=14.020000,100.620000'))
+  await page.getByRole('button', { name: 'วางจากคลิปบอร์ด (จุดรับ)' }).click()
+  await expect(page.getByText('พิกัด 14.020000, 100.620000')).toBeVisible()
+  const pickupNav = new URL((await page.getByRole('link', { name: 'นำทางจุดรับ' }).getAttribute('href'))!)
+  expect(pickupNav.searchParams.get('destination')).toBe('14.02,100.62')
+  expect(pickupNav.searchParams.get('travelmode')).toBe('driving')
+
+  await page.getByLabel('วางลิงก์หรือพิกัดจุดส่ง').fill('ลูกค้าส่งมา https://maps.app.goo.gl/abcDEF123')
+  await expect(page.getByText('ยังไม่มีพิกัด')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'นำทางจุดส่ง' })).toHaveAttribute('href', 'https://maps.app.goo.gl/abcDEF123')
+
+  await page.getByLabel('วางลิงก์หรือพิกัดจุดส่ง').fill('ไปส่ง 14.070000, 100.620000')
+  await expect(page.getByRole('link', { name: 'เปิดเส้นทางจุดรับ → จุดส่งตามพิกัด' })).toBeVisible()
+})
+
 test('keeps jobs saved under the old ktrack key', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => {
