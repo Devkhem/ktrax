@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ConfirmDialog } from '../components/Dialog.tsx'
 import { takeFlash } from '../flash.ts'
 import { formatNumber, formatPhone, formatThb, parsePrice, telHref } from '../format.ts'
+import { fuelCostIsEstimate, jobFuelCost, jobRoadKm } from '../fuel.ts'
 import { straightLineKm } from '../geo.ts'
 import { coordPair, mapsDestinationUrl, mapsRouteUrl } from '../links.ts'
 import { capturePosition, geoErrorMessage } from '../locate.ts'
@@ -23,6 +24,7 @@ export function JobDetail({ id, onBack }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
+  const [endOdo, setEndOdo] = useState(job?.endOdometer?.toString() ?? '')
   const [draft, setDraft] = useState({
     truckId: job?.truckId ?? '',
     customerName: job?.customerName ?? '',
@@ -210,6 +212,52 @@ export function JobDetail({ id, onBack }: Props) {
         </div>
       </div>
       <div className="card stack">
+        <h3>ไมล์และน้ำมัน</h3>
+        <p className="hint">ไมล์เริ่ม {job.startOdometer == null ? 'ยังไม่ใส่' : formatNumber(job.startOdometer, 0)}</p>
+        <label className="field">
+          เลขไมล์ตอนจบ
+          <input value={endOdo} onChange={(event) => setEndOdo(event.target.value)} inputMode="decimal" />
+        </label>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            const value = endOdo.trim() ? Number(endOdo.replace(/,/g, '')) : null
+            if (endOdo.trim() && (value === null || !Number.isFinite(value) || value < 0)) {
+              setMessage('เลขไมล์ตอนจบต้องเป็นตัวเลข')
+              return
+            }
+            updateJob(job.id, { endOdometer: value })
+            setMessage('บันทึกไมล์แล้ว')
+          }}
+        >
+          บันทึกไมล์จบ
+        </button>
+        {jobRoadKm(job) != null && (
+          <p>
+            ระยะตามไมล์ <strong data-testid="road-km">{formatNumber(jobRoadKm(job) ?? 0, 1)}</strong> กม.
+          </p>
+        )}
+        {(() => {
+          const cost = jobFuelCost(job, db.fuels, db.settings)
+          if (!cost) {
+            return <p className="hint">ยังคิดค่าน้ำมันของงานนี้ไม่ได้ ใส่ไมล์หรือมีพิกัดครบ และมีอัตราบาท/กม.</p>
+          }
+          const estimate = fuelCostIsEstimate(cost)
+          return (
+            <p className="callout" data-testid="job-fuel-cost">
+              ค่าน้ำมัน {formatNumber(cost.baht, 0)} บาท
+              {estimate ? ' (ประมาณการ)' : ''}
+              {' · '}
+              {cost.kmSource === 'odometer' ? 'ใช้ระยะตามไมล์' : 'ใช้ระยะเส้นตรง'}
+              {' · '}
+              {cost.rateSource === 'fillups' ? 'อัตราจากบิลเติม' : 'อัตราจากค่าที่ตั้งไว้'}
+              {` · ${formatNumber(cost.bahtPerKm, 2)} บาท/กม.`}
+            </p>
+          )
+        })()}
+      </div>
+      <div className="card stack">
         <h3>นำทาง</h3>
         <a className="btn-secondary" href={mapsRouteUrl(job.pickup, job.dropoff)} target="_blank" rel="noopener noreferrer">
           เปิดเส้นทางจุดรับ → จุดส่ง
@@ -220,6 +268,36 @@ export function JobDetail({ id, onBack }: Props) {
         <a className="btn-secondary" href={mapsDestinationUrl(job.dropoff)} target="_blank" rel="noopener noreferrer">
           นำทางไปจุดส่ง
         </a>
+        {job.pickupPoint && (
+          <a
+            className="btn-secondary"
+            href={mapsDestinationUrl(`${job.pickupPoint.lat},${job.pickupPoint.lng}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            นำทางจุดรับ
+          </a>
+        )}
+        {job.dropoffPoint && (
+          <a
+            className="btn-secondary"
+            href={mapsDestinationUrl(`${job.dropoffPoint.lat},${job.dropoffPoint.lng}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            นำทางจุดส่ง
+          </a>
+        )}
+        {job.pickupPoint && job.dropoffPoint && (
+          <a
+            className="btn-secondary"
+            href={mapsRouteUrl(`${job.pickupPoint.lat},${job.pickupPoint.lng}`, `${job.dropoffPoint.lat},${job.dropoffPoint.lng}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            เปิดเส้นทางจุดรับ → จุดส่งตามพิกัด
+          </a>
+        )}
         {job.startGeo && job.endGeo && (
           <a
             className="btn-secondary"

@@ -1,12 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { PlaceShare } from '../components/PlaceShare.tsx'
 import { Scanner } from '../components/Scanner.tsx'
 import { setFlash } from '../flash.ts'
 import { parsePrice } from '../format.ts'
 import { capturePosition, geoErrorMessage } from '../locate.ts'
+import { mapsRouteUrl } from '../links.ts'
 import { parseTruckQr } from '../qr.ts'
 import { scanQrFromFile } from '../scan.ts'
 import { useStore } from '../store.tsx'
-import type { GeoPoint } from '../types.ts'
+import type { GeoPoint, MapPoint } from '../types.ts'
 
 type Props = {
   initialTruckId?: string
@@ -26,6 +28,11 @@ export function JobForm({ initialTruckId, onCreated, onManageTrucks }: Props) {
   const [pickup, setPickup] = useState('')
   const [dropoff, setDropoff] = useState('')
   const [price, setPrice] = useState('')
+  const [startOdo, setStartOdo] = useState('')
+  const [pickupShare, setPickupShare] = useState('')
+  const [dropoffShare, setDropoffShare] = useState('')
+  const [pickupPoint, setPickupPoint] = useState<MapPoint | null>(null)
+  const [dropoffPoint, setDropoffPoint] = useState<MapPoint | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [scanOpen, setScanOpen] = useState(false)
@@ -67,7 +74,11 @@ export function JobForm({ initialTruckId, onCreated, onManageTrucks }: Props) {
     const dropoffValue = dropoff.trim()
     if (!pickupValue) nextErrors.push('ใส่จุดรับรถ')
     if (!dropoffValue) nextErrors.push('ใส่จุดส่งรถ')
-    if (pickupValue.length > 200 || dropoffValue.length > 200) nextErrors.push('จุดรับหรือจุดส่งยาวเกินไป')
+    if (pickupValue.length > 800 || dropoffValue.length > 800) nextErrors.push('จุดรับหรือจุดส่งยาวเกินไป')
+    const odometer = startOdo.trim() ? Number(startOdo.replace(/,/g, '')) : null
+    if (startOdo.trim() && (odometer === null || !Number.isFinite(odometer) || odometer < 0)) {
+      nextErrors.push('เลขไมล์ตอนเริ่มต้องเป็นตัวเลข')
+    }
     if (customerName.trim().length > 80) nextErrors.push('ชื่อลูกค้ายาวเกินไป')
     const priceValue = parsePrice(price)
     if (priceValue === null) nextErrors.push('ใส่ราคาเป็นตัวเลข เช่น 1500')
@@ -92,6 +103,11 @@ export function JobForm({ initialTruckId, onCreated, onManageTrucks }: Props) {
       dropoff: dropoffValue,
       price: priceValue,
       startGeo,
+      startOdometer: odometer,
+      pickupPoint,
+      dropoffPoint,
+      pickupShare,
+      dropoffShare,
     })
     setBusy(false)
     if (!job) {
@@ -166,9 +182,43 @@ export function JobForm({ initialTruckId, onCreated, onManageTrucks }: Props) {
           จุดรับรถ
           <textarea value={pickup} onChange={(event) => setPickup(event.target.value)} rows={2} />
         </label>
+        <PlaceShare
+          title="จุดรับ"
+          share={pickupShare}
+          point={pickupPoint}
+          onShare={(text, point, label) => {
+            setPickupShare(text)
+            setPickupPoint(point)
+            if (label && (pickup.trim() === '' || pickup.trim().startsWith('http'))) setPickup(label)
+          }}
+        />
         <label className="field">
           จุดส่งรถ
           <textarea value={dropoff} onChange={(event) => setDropoff(event.target.value)} rows={2} />
+        </label>
+        <PlaceShare
+          title="จุดส่ง"
+          share={dropoffShare}
+          point={dropoffPoint}
+          onShare={(text, point, label) => {
+            setDropoffShare(text)
+            setDropoffPoint(point)
+            if (label && (dropoff.trim() === '' || dropoff.trim().startsWith('http'))) setDropoff(label)
+          }}
+        />
+        {pickupPoint && dropoffPoint && (
+          <a
+            className="btn-secondary"
+            href={mapsRouteUrl(`${pickupPoint.lat},${pickupPoint.lng}`, `${dropoffPoint.lat},${dropoffPoint.lng}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            เปิดเส้นทางจุดรับ → จุดส่งตามพิกัด
+          </a>
+        )}
+        <label className="field">
+          เลขไมล์ตอนเริ่ม (ไม่บังคับ)
+          <input value={startOdo} onChange={(event) => setStartOdo(event.target.value)} inputMode="decimal" placeholder="เช่น 120000" />
         </label>
         <label className="field">
           ราคาที่ตกลง (บาท)

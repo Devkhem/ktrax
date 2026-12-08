@@ -17,6 +17,8 @@ export function Settings() {
   const [mode, setMode] = useState<'merge' | 'replace'>('merge')
   const [confirmClear, setConfirmClear] = useState(false)
   const [offlineReady, setOfflineReady] = useState(false)
+  const [kmPerL, setKmPerL] = useState(db.settings.defaultKmPerLitre?.toString() ?? '')
+  const [dieselPrice, setDieselPrice] = useState(db.settings.dieselBahtPerLitre?.toString() ?? '')
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
@@ -29,13 +31,27 @@ export function Settings() {
     setDraft((current) => ({ ...current, [key]: value }))
   }
 
+  function optionalRate(raw: string): number | null | 'bad' {
+    const cleaned = raw.trim().replace(/,/g, '')
+    if (!cleaned) return null
+    const value = Number(cleaned)
+    if (!Number.isFinite(value) || value <= 0) return 'bad'
+    return value
+  }
+
   function save() {
+    const kmValue = optionalRate(kmPerL)
+    const dieselValue = optionalRate(dieselPrice)
+    if (kmValue === 'bad') return fail('กม.ต่อลิตรต้องเป็นตัวเลขมากกว่า 0')
+    if (dieselValue === 'bad') return fail('ราคาดีเซลต้องเป็นตัวเลขมากกว่า 0')
     const next: SettingsData = {
       businessName: draft.businessName.trim(),
       area: draft.area.trim(),
       phone: draft.phone.trim(),
       lineId: draft.lineId.trim(),
       facebookUrl: draft.facebookUrl.trim(),
+      defaultKmPerLitre: kmValue,
+      dieselBahtPerLitre: dieselValue,
     }
     if (!next.businessName) return fail('ใส่ชื่อร้าน')
     if (next.phone.replace(/\D/g, '').length < 9) return fail('เบอร์โทรยังไม่ครบ')
@@ -55,7 +71,7 @@ export function Settings() {
 
   function exportCsv() {
     const stamp = bangkokDateKey(new Date())
-    downloadText(`ktrax-jobs-${stamp}.csv`, jobsToCsv(db.jobs, db.trucks), 'text/csv;charset=utf-8')
+    downloadText(`ktrax-jobs-${stamp}.csv`, jobsToCsv(db.jobs, db.trucks, db.fuels, db.settings), 'text/csv;charset=utf-8')
     setError(null)
     setMessage('ส่งออก CSV แล้ว เปิดด้วย Excel ได้ ภาษาไทยจะไม่เพี้ยน')
   }
@@ -81,6 +97,8 @@ export function Settings() {
     const ok = importBackup(parsed.data, mode)
     if (!ok) return fail('นำเข้าไม่สำเร็จ')
     setDraft(parsed.data.settings)
+    setKmPerL(parsed.data.settings.defaultKmPerLitre?.toString() ?? '')
+    setDieselPrice(parsed.data.settings.dieselBahtPerLitre?.toString() ?? '')
     setError(null)
     setMessage(`นำเข้าแล้ว รถ ${parsed.data.trucks.length} คัน งาน ${parsed.data.jobs.length} งาน`)
   }
@@ -112,6 +130,15 @@ export function Settings() {
           ลิงก์ Facebook
           <input value={draft.facebookUrl} onChange={(event) => update('facebookUrl', event.target.value)} inputMode="url" />
         </label>
+        <label className="field">
+          กม.ต่อลิตรมาตรฐาน (ไม่บังคับ)
+          <input value={kmPerL} onChange={(event) => setKmPerL(event.target.value)} inputMode="decimal" placeholder="เช่น 8" />
+        </label>
+        <label className="field">
+          ราคาดีเซล บาทต่อลิตร (ไม่บังคับ)
+          <input value={dieselPrice} onChange={(event) => setDieselPrice(event.target.value)} inputMode="decimal" placeholder="เช่น 32" />
+        </label>
+        <p className="hint">ใช้เมื่อยังไม่มีบิลเติมที่คิดบาท/กม.ได้ ค่าน้ำมันของงานจะถูกระบุว่าเป็นประมาณการ</p>
         {error && (
           <p className="alert" role="alert">
             {error}
@@ -130,6 +157,8 @@ export function Settings() {
           className="btn-ghost"
           onClick={() => {
             setDraft({ ...DEFAULT_SETTINGS })
+            setKmPerL('')
+            setDieselPrice('')
             setMessage(null)
             setError(null)
           }}
