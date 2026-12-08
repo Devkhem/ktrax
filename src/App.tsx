@@ -7,6 +7,7 @@ import { Dashboard } from './views/Dashboard.tsx'
 import { JobDetail } from './views/JobDetail.tsx'
 import { JobForm } from './views/JobForm.tsx'
 import { JobList } from './views/JobList.tsx'
+import { Fuel } from './views/Fuel.tsx'
 import { Settings } from './views/Settings.tsx'
 import { Trucks } from './views/Trucks.tsx'
 
@@ -22,7 +23,13 @@ function readView(): View {
     if (parsed.name === 'new') {
       return { name: 'new', truckId: typeof parsed.truckId === 'string' ? parsed.truckId : undefined }
     }
-    if (parsed.name === 'home' || parsed.name === 'jobs' || parsed.name === 'trucks' || parsed.name === 'settings') {
+    if (
+      parsed.name === 'home' ||
+      parsed.name === 'jobs' ||
+      parsed.name === 'trucks' ||
+      parsed.name === 'fuel' ||
+      parsed.name === 'settings'
+    ) {
       return { name: parsed.name }
     }
   } catch {
@@ -70,6 +77,7 @@ function Workspace() {
       )}
       {view.name === 'job' && <JobDetail key={view.id} id={view.id} onBack={() => setView({ name: 'jobs' })} />}
       {view.name === 'trucks' && <Trucks onStartJob={(truckId) => setView({ name: 'new', truckId })} />}
+      {view.name === 'fuel' && <Fuel />}
       {view.name === 'settings' && <Settings />}
     </Shell>
   )
