@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, LEGACY_STORAGE_KEY, STORAGE_KEY } from './defaults.ts
 import type { Database } from './types.ts'
 
 export function emptyDb(): Database {
-  return { version: 1, settings: { ...DEFAULT_SETTINGS }, trucks: [], jobs: [] }
+  return { version: 1, settings: { ...DEFAULT_SETTINGS }, trucks: [], jobs: [], fuels: [] }
 }
 
 export function loadDb(): Database {

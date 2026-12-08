@@ -6,6 +6,24 @@ export interface Settings {
   phone: string
   lineId: string
   facebookUrl: string
+  defaultKmPerLitre: number | null
+  dieselBahtPerLitre: number | null
+}
+
+export interface MapPoint {
+  lat: number
+  lng: number
+}
+
+export interface FuelFill {
+  id: string
+  truckId: string
+  filledAt: string
+  baht: number
+  litres: number | null
+  bahtPerLitre: number | null
+  odometer: number | null
+  createdAt: string
 }
 
 export interface Truck {
@@ -33,6 +51,12 @@ export interface Job {
   status: JobStatus
   startGeo: GeoPoint | null
   endGeo: GeoPoint | null
+  startOdometer: number | null
+  endOdometer: number | null
+  pickupPoint: MapPoint | null
+  dropoffPoint: MapPoint | null
+  pickupShare: string
+  dropoffShare: string
   createdAt: string
   updatedAt: string
   deliveredAt: string | null
@@ -46,6 +70,11 @@ export interface NewJobInput {
   dropoff: string
   price: number
   startGeo: GeoPoint | null
+  startOdometer: number | null
+  pickupPoint: MapPoint | null
+  dropoffPoint: MapPoint | null
+  pickupShare: string
+  dropoffShare: string
 }
 
 export interface Database {
@@ -53,6 +82,7 @@ export interface Database {
   settings: Settings
   trucks: Truck[]
   jobs: Job[]
+  fuels: FuelFill[]
 }
 
 export interface BackupFile {
@@ -62,6 +92,7 @@ export interface BackupFile {
   settings: Settings
   trucks: Truck[]
   jobs: Job[]
+  fuels: FuelFill[]
 }
 
 export type View =
@@ -70,4 +101,5 @@ export type View =
   | { name: 'new'; truckId?: string }
   | { name: 'job'; id: string }
   | { name: 'trucks' }
+  | { name: 'fuel' }
   | { name: 'settings' }

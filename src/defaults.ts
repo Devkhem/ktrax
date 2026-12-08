@@ -9,4 +9,6 @@ export const DEFAULT_SETTINGS: Settings = {
   phone: '0828936696',
   lineId: 'KHEM',
   facebookUrl: 'https://www.facebook.com/profile.php?id=61595262760907',
+  defaultKmPerLitre: null,
+  dieselBahtPerLitre: null,
 }

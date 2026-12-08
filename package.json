@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview --host 127.0.0.1 --port 43123 --strictPort",
     "test": "playwright test",
-    "test:unit": "node --experimental-strip-types --test tests/unit.test.ts",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
     "test:pwa": "KTRAX_PREVIEW=1 playwright test",
     "icons": "python3 scripts/make-icons.py"
   },
